@@ -92,6 +92,19 @@ function normalizeName(value: string): string {
   return value.trim().replace(/\.one$/i, "").toLowerCase();
 }
 
+export function mergeSectionRemovalNames(
+  configuredNames: string[],
+  staleDefaultSourceNames: string[],
+  intendedTargetNames: string[]
+): string[] {
+  const protectedTargets = new Set(intendedTargetNames.map(normalizeName));
+  return [...new Set([...configuredNames, ...staleDefaultSourceNames])].filter((name) => {
+    const normalized = normalizeName(name);
+    return configuredNames.some((configured) => normalizeName(configured) === normalized) ||
+      !protectedTargets.has(normalized);
+  });
+}
+
 async function getJson<T>(path: string, token: string, what: string): Promise<T> {
   const response = await graphFetch(path, token);
   if (!response.ok) {
@@ -749,6 +762,7 @@ export async function copyTemplateSectionsToGroup(options: CopyTemplateOptions):
     ? await resolveDefaultSectionName(targetNotebook, token)
     : undefined;
   const copyDeadline = Date.now() + COPY_WAIT_TIMEOUT_MS;
+  const staleDefaultSourceNames = new Set<string>();
 
   for (const mapping of mappings) {
     const sourceSection = sourceSections.find((s) => normalizeName(s.item.name) === normalizeName(mapping.from));
@@ -767,13 +781,23 @@ export async function copyTemplateSectionsToGroup(options: CopyTemplateOptions):
           : mapping.to;
 
     await copySectionFile(sourceSection.notebook, sourceSection.item, targetNotebook, targetName, token, copyDeadline);
-    copied.push({ from: normalizeName(sourceSection.item.name), to: normalizeName(targetName) });
+    const sourceName = normalizeName(sourceSection.item.name);
+    const normalizedTargetName = normalizeName(targetName);
+    copied.push({ from: sourceName, to: normalizedTargetName });
+    if (requestedTarget === DEFAULT_SECTION_TOKEN && sourceName !== normalizedTargetName) {
+      staleDefaultSourceNames.add(sourceName);
+    }
   }
 
+  const sectionNamesToRemove = mergeSectionRemovalNames(
+    removeTargetSections,
+    [...staleDefaultSourceNames],
+    copied.map((section) => section.to)
+  );
   const sectionsRemoved = await removeNotebookSections(
     targetNotebook.driveId,
     targetNotebook.folderId,
-    removeTargetSections,
+    sectionNamesToRemove,
     token
   );
   const filesInTargetNotebook = (
