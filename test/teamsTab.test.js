@@ -48,7 +48,7 @@ test("refreshOneNoteTab patches the existing Notes tab configuration", async () 
       token: "token",
     });
 
-    assert.deepEqual(result, { refreshed: ["Notes"], errors: [], found: 1 });
+    assert.deepEqual(result, { refreshed: ["Notes"], errors: [] });
     const patch = requests.find((request) => request.init.method === "PATCH");
     assert.ok(patch);
     const body = JSON.parse(patch.init.body);

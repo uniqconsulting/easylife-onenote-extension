@@ -109,7 +109,6 @@ export interface RefreshOneNoteTabOptions {
 export interface RefreshOneNoteTabResult {
   refreshed: string[];
   errors: string[];
-  found: number;
 }
 
 /** Pins the copied notebook as a tab in the team's primary channel. */
@@ -224,7 +223,7 @@ export async function refreshOneNoteTab(
         }
 
         if (refreshed.length || errors.length) {
-          return { refreshed, errors, found: tabs.length };
+          return { refreshed, errors };
         }
         lastError = `No OneNote tab named "${displayName}" exists yet.`;
       }
@@ -235,7 +234,7 @@ export async function refreshOneNoteTab(
     }
   }
 
-  return { refreshed, errors: [lastError], found: 0 };
+  return { refreshed, errors: [lastError] };
 }
 
 /** Unpins tabs of the primary channel by display name, for example the empty EasyLife notebook. */

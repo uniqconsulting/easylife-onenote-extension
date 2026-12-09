@@ -414,32 +414,6 @@ export async function executeProvisioning(
       });
       tabRefreshed = refresh.refreshed;
       tabRefreshErrors = refresh.errors;
-      if (refresh.found === 0 && tabRefreshErrors.length) {
-        try {
-          const pinned = await pinTab({
-            groupId: targetGroupId,
-            displayName: tabName,
-            tabType: "onenote",
-            contentUrl: result.targetNotebookPathUrl,
-            websiteUrl: result.targetNotebookPathUrl,
-            entityId: result.targetNotebookItemId,
-            oneNote: {
-              notebookId: tabNotebookId && tabNotebookId.toLowerCase() !== "auto"
-                ? tabNotebookId
-                : `1-${result.targetNotebookItemId}`,
-              notebookName: result.targetNotebookName,
-              siteUrl: result.targetSiteUrl,
-              pathUrl: result.targetNotebookPathUrl,
-              fileId: result.targetNotebookItemId,
-            },
-            token,
-          });
-          tabRefreshed = [pinned.finalName ?? tabName];
-          tabRefreshErrors = [];
-        } catch (err) {
-          tabRefreshErrors = [...tabRefreshErrors, `Could not create the Notes tab: ${(err as Error).message}`];
-        }
-      }
       if (tabRefreshErrors.length) {
         context.warn("Copied the OneNote content, but could not refresh the Teams tab", tabRefreshErrors.join("; "));
       }
