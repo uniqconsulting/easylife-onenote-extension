@@ -417,18 +417,13 @@ async function copySectionFile(
   target: NotebookLocation,
   newName: string,
   token: string,
-  deadline: number,
-  deleteExistingFirst = false
+  deadline: number
 ): Promise<void> {
   if (!sourceSection.size || sourceSection.size <= 0) {
     throw new Error(`Template section "${sourceSection.name}" is empty or its file size could not be read.`);
   }
 
   const fileName = newName.toLowerCase().endsWith(SECTION_EXTENSION) ? newName : `${newName}${SECTION_EXTENSION}`;
-
-  if (deleteExistingFirst) {
-    await removeNotebookSections(target.driveId, target.folderId, [fileName], token);
-  }
 
   async function requestCopy(): Promise<Response> {
     return graphFetch(`/drives/${source.driveId}/items/${sourceSection.id}/copy`, token, {
@@ -767,7 +762,7 @@ export async function copyTemplateSectionsToGroup(options: CopyTemplateOptions):
     ? await resolveDefaultSectionName(targetNotebook, token)
     : undefined;
   const copyDeadline = Date.now() + COPY_WAIT_TIMEOUT_MS;
-  const staleDefaultSourceNames = new Set<string>();
+  const replacedDefaultSectionNames = new Set<string>();
 
   for (const mapping of mappings) {
     const sourceSection = sourceSections.find((s) => normalizeName(s.item.name) === normalizeName(mapping.from));
@@ -780,7 +775,7 @@ export async function copyTemplateSectionsToGroup(options: CopyTemplateOptions):
     const requestedTarget = normalizeName(mapping.to);
     const targetName =
       requestedTarget === DEFAULT_SECTION_TOKEN
-        ? (defaultSectionName as string)
+        ? sourceSection.item.name
         : requestedTarget === SOURCE_SECTION_TOKEN
           ? sourceSection.item.name
           : mapping.to;
@@ -791,20 +786,19 @@ export async function copyTemplateSectionsToGroup(options: CopyTemplateOptions):
       targetNotebook,
       targetName,
       token,
-      copyDeadline,
-      requestedTarget === DEFAULT_SECTION_TOKEN
+      copyDeadline
     );
     const sourceName = normalizeName(sourceSection.item.name);
     const normalizedTargetName = normalizeName(targetName);
     copied.push({ from: sourceName, to: normalizedTargetName });
-    if (requestedTarget === DEFAULT_SECTION_TOKEN && sourceName !== normalizedTargetName) {
-      staleDefaultSourceNames.add(sourceName);
+    if (requestedTarget === DEFAULT_SECTION_TOKEN) {
+      replacedDefaultSectionNames.add(defaultSectionName as string);
     }
   }
 
   const sectionNamesToRemove = mergeSectionRemovalNames(
     removeTargetSections,
-    [...staleDefaultSourceNames],
+    [...replacedDefaultSectionNames],
     copied.map((section) => section.to)
   );
   const sectionsRemoved = await removeNotebookSections(

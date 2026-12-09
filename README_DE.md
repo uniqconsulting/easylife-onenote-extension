@@ -380,7 +380,7 @@ Die Teams-Registerkarte eines Kanals ist fest an den Standardabschnitt des Notiz
 ...&templateSectionName=Status%20meeting&targetSectionName=%40default
 ```
 
-Die Function sucht gezielt nach einem bekannten Standardabschnitt (`General`, `Allgemein`, `Meeting Notes` usw.). Sind mehrere vorhanden, verwendet sie den ersten gefundenen; eine eindeutige Bindung an die Teams-Registerkarte ist damit nicht garantiert. Ist kein bekannter Name vorhanden, bricht sie mit einem Fehler ab, statt eine beliebige Section zu überschreiben. Eine ältere, unter dem Dateinamen der Quelle separat angelegte Kopie wird bei `@default` automatisch entfernt, sofern dieser Name nicht als Ziel eines anderen Mappings verwendet wird.
+Die Function sucht gezielt nach einem bekannten Standardabschnitt (`General`, `Allgemein`, `Meeting Notes` usw.). Sind mehrere vorhanden, verwendet sie den ersten gefundenen; eine eindeutige Bindung an die Teams-Registerkarte ist damit nicht garantiert. Ist kein bekannter Name vorhanden, bricht sie mit einem Fehler ab, statt eine beliebige Section zu überschreiben. Bei `@default` wird die Vorlage zuerst unter ihrem eigenen Dateinamen vollständig kopiert und geprüft. Danach wird der leere EasyLife-Standardabschnitt entfernt, sofern er nicht zugleich ein absichtlich gesetztes Ziel ist. Dadurch bleibt bei einer Vorlage genau ein Abschnitt mit Inhalt übrig.
 
 Ein leerer, von EasyLife erzeugter Abschnitt kann nach dem Kopieren entfernt werden:
 
