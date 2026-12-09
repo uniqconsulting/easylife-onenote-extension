@@ -91,10 +91,10 @@ test("removeNotebookSections deletes only matching OneNote sections", async () =
   }
 });
 
-test("@default cleanup removes the empty default section but preserves the copied target", () => {
+test("@default cleanup removes a stale source section but preserves intended targets", () => {
   assert.deepEqual(
-    mergeSectionRemovalNames([], ["Meeting Notes"], ["Status meeting"]),
-    ["Meeting Notes"]
+    mergeSectionRemovalNames([], ["Status meeting"], ["Meeting Notes"]),
+    ["Status meeting"]
   );
   assert.deepEqual(
     mergeSectionRemovalNames([], ["Status meeting"], ["Status meeting"]),
