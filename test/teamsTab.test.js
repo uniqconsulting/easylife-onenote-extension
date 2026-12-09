@@ -1,7 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { refreshOneNoteTab } = require("../dist/src/services/teamsTab");
-const { removeNotebookSections } = require("../dist/src/services/notebookSectionCopier");
+const {
+  removeNotebookSections,
+  sectionNamesToRemove,
+} = require("../dist/src/services/notebookSectionCopier");
 
 test("refreshOneNoteTab patches the existing Notes tab configuration", async () => {
   const originalFetch = global.fetch;
@@ -86,4 +89,23 @@ test("removeNotebookSections deletes only matching OneNote sections", async () =
   } finally {
     global.fetch = originalFetch;
   }
+});
+
+test("default copy removes an old source-named duplicate after the verified copy", () => {
+  assert.deepEqual(
+    sectionNamesToRemove([], [
+      { from: "status meeting", to: "meeting notes", usesDefault: true },
+    ]),
+    ["status meeting"]
+  );
+});
+
+test("duplicate cleanup never removes a section used as an intended target", () => {
+  assert.deepEqual(
+    sectionNamesToRemove([], [
+      { from: "status meeting", to: "meeting notes", usesDefault: true },
+      { from: "documentation", to: "status meeting", usesDefault: false },
+    ]),
+    []
+  );
 });

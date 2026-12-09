@@ -92,6 +92,27 @@ function normalizeName(value: string): string {
   return value.trim().replace(/\.one$/i, "").toLowerCase();
 }
 
+export function sectionNamesToRemove(
+  configuredNames: string[],
+  copiedSections: { from: string; to: string; usesDefault: boolean }[]
+): string[] {
+  const protectedTargets = new Set(copiedSections.map((section) => normalizeName(section.to)));
+  const staleDuplicates = copiedSections
+    .filter(
+      (section) =>
+        section.usesDefault &&
+        normalizeName(section.from) !== normalizeName(section.to) &&
+        !protectedTargets.has(normalizeName(section.from))
+    )
+    .map((section) => section.from);
+
+  return [
+    ...new Map(
+      [...configuredNames, ...staleDuplicates].map((name) => [normalizeName(name), name])
+    ).values(),
+  ];
+}
+
 async function getJson<T>(path: string, token: string, what: string): Promise<T> {
   const response = await graphFetch(path, token);
   if (!response.ok) {
@@ -743,6 +764,7 @@ export async function copyTemplateSectionsToGroup(options: CopyTemplateOptions):
     ? sections
     : dedupeSections(sourceSections).map((s) => ({ from: s.item.name, to: s.item.name }));
   const copied: { from: string; to: string }[] = [];
+  const copyMappings: { from: string; to: string; usesDefault: boolean }[] = [];
 
   const needsDefaultSection = mappings.some((m) => normalizeName(m.to) === DEFAULT_SECTION_TOKEN);
   const defaultSectionName = needsDefaultSection
@@ -767,13 +789,21 @@ export async function copyTemplateSectionsToGroup(options: CopyTemplateOptions):
           : mapping.to;
 
     await copySectionFile(sourceSection.notebook, sourceSection.item, targetNotebook, targetName, token, copyDeadline);
-    copied.push({ from: normalizeName(sourceSection.item.name), to: normalizeName(targetName) });
+    const copiedSection = {
+      from: normalizeName(sourceSection.item.name),
+      to: normalizeName(targetName),
+    };
+    copied.push(copiedSection);
+    copyMappings.push({
+      ...copiedSection,
+      usesDefault: requestedTarget === DEFAULT_SECTION_TOKEN,
+    });
   }
 
   const sectionsRemoved = await removeNotebookSections(
     targetNotebook.driveId,
     targetNotebook.folderId,
-    removeTargetSections,
+    sectionNamesToRemove(removeTargetSections, copyMappings),
     token
   );
   const filesInTargetNotebook = (
