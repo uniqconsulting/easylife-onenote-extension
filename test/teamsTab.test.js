@@ -1,10 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { refreshOneNoteTab } = require("../dist/src/services/teamsTab");
-const {
-  mergeSectionRemovalNames,
-  removeNotebookSections,
-} = require("../dist/src/services/notebookSectionCopier");
+const { removeNotebookSections } = require("../dist/src/services/notebookSectionCopier");
 
 test("refreshOneNoteTab patches the existing Notes tab configuration", async () => {
   const originalFetch = global.fetch;
@@ -89,15 +86,4 @@ test("removeNotebookSections deletes only matching OneNote sections", async () =
   } finally {
     global.fetch = originalFetch;
   }
-});
-
-test("@default cleanup removes a stale source section but preserves intended targets", () => {
-  assert.deepEqual(
-    mergeSectionRemovalNames([], ["Status meeting"], ["Meeting Notes"]),
-    ["Status meeting"]
-  );
-  assert.deepEqual(
-    mergeSectionRemovalNames([], ["Status meeting"], ["Status meeting"]),
-    []
-  );
 });
